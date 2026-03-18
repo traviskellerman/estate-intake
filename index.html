@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Estate Intake</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0f0e0d;
+    --surface: #1a1917;
+    --surface2: #242320;
+    --border: #2e2c29;
+    --accent: #c8a96e;
+    --accent2: #e8c98a;
+    --text: #f0ede8;
+    --muted: #8a8680;
+    --danger: #c06040;
+    --success: #5a9e72;
+    --coin: #c8a040;
+    --stamp: #5a9e8a;
+    --china: #c06878;
+    --silver: #8a9ebc;
+    --jewelry: #b878c8;
+    --violin: #8aac5a;
+    --camera: #5a88c8;
+    --antique: #bc9870;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  header {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+  .logo { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  /* Auth banner */
+  #auth-banner {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  #auth-banner.hidden { display: none; }
+  .auth-text { font-size: 13px; color: var(--muted); }
+  .auth-text strong { color: var(--accent); }
+  .sign-in-btn {
+    padding: 8px 16px;
+    background: var(--accent);
+    color: #0f0e0d;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .sign-in-btn:active { opacity: 0.85; }
+
+  .signed-in-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  .user-dot { width: 8px; height: 8px; background: var(--success); border-radius: 50%; flex-shrink: 0; }
+  .user-email { font-size: 12px; color: var(--success); font-family: 'DM Mono', monospace; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sign-out-btn { font-size: 11px; color: var(--muted); background: none; border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; cursor: pointer; font-family: 'DM Mono', monospace; }
+
+  .screen { display: none; padding: 0 0 100px; }
+  .screen.active { display: block; }
+
+  .steps { display: flex; padding: 16px 20px; gap: 6px; align-items: center; }
+  .step-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); transition: all 0.3s; }
+  .step-dot.done { background: var(--accent); }
+  .step-dot.active { background: var(--accent2); width: 18px; border-radius: 3px; }
+  .step-label { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; letter-spacing: 0.05em; margin-left: 4px; }
+
+  .section-title { padding: 8px 20px 14px; font-size: 22px; font-weight: 300; line-height: 1.25; }
+  .section-title span { color: var(--accent); font-weight: 500; }
+  .section-sub { padding: 0 20px 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px; }
+  .cat-btn {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 14px 16px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .cat-btn:active { transform: scale(0.97); }
+  .cat-btn .cat-icon { font-size: 28px; margin-bottom: 10px; display: block; }
+  .cat-btn .cat-name { font-size: 14px; font-weight: 500; color: var(--text); display: block; margin-bottom: 3px; }
+  .cat-btn .cat-sub { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .cat-btn .cat-accent { position: absolute; top: 0; left: 0; width: 3px; height: 100%; border-radius: 14px 0 0 14px; }
+  .cat-btn:hover { border-color: var(--accent); background: var(--surface2); }
+
+  .back-btn { display: flex; align-items: center; gap: 8px; padding: 14px 20px; font-size: 13px; color: var(--accent); cursor: pointer; background: none; border: none; font-family: 'DM Sans', sans-serif; }
+
+  .item-list { padding: 0 16px; }
+  .item-row {
+    display: flex; align-items: center; padding: 14px 16px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    margin-bottom: 8px; cursor: pointer; transition: all 0.15s; gap: 12px;
+  }
+  .item-row:active { transform: scale(0.98); }
+  .item-row .item-icon { font-size: 20px; width: 32px; text-align: center; flex-shrink: 0; }
+  .item-row .item-text { flex: 1; }
+  .item-row .item-name { font-size: 14px; font-weight: 500; }
+  .item-row .item-hint { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: 'DM Mono', monospace; }
+  .item-row .item-arrow { color: var(--muted); font-size: 18px; }
+
+  .custom-input-row { padding: 0 16px; margin-top: 4px; }
+  .custom-input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; outline: none; }
+  .custom-input:focus { border-color: var(--accent); }
+  .custom-input::placeholder { color: var(--muted); }
+
+  .capture-card { margin: 0 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .capture-header { padding: 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  .capture-badge { font-size: 11px; font-family: 'DM Mono', monospace; padding: 4px 10px; border-radius: 20px; font-weight: 500; }
+  .capture-item-name { font-size: 15px; font-weight: 500; flex: 1; }
+
+  .photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); }
+  .photo-slot { background: var(--surface2); aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; overflow: hidden; transition: background 0.15s; }
+  .photo-slot:active { background: var(--bg); }
+  .photo-slot.has-photo::after { content: '✓'; position: absolute; bottom: 6px; right: 8px; color: var(--success); font-size: 16px; font-weight: bold; text-shadow: 0 0 6px rgba(0,0,0,0.8); }
+  .slot-placeholder { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .slot-icon { font-size: 28px; opacity: 0.4; }
+  .slot-label { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; text-align: center; }
+  .slot-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  input[type="file"] { display: none; }
+
+  .notes-area { padding: 14px 16px; border-top: 1px solid var(--border); }
+  .notes-label { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .notes-input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; resize: none; height: 70px; outline: none; line-height: 1.5; }
+  .notes-input:focus { border-color: var(--accent); }
+  .notes-input::placeholder { color: var(--muted); }
+
+  .condition-row { padding: 14px 16px; border-top: 1px solid var(--border); }
+  .condition-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .pill { padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); font-size: 12px; cursor: pointer; background: var(--bg); color: var(--muted); transition: all 0.15s; font-family: 'DM Mono', monospace; }
+  .pill.selected { background: var(--accent); border-color: var(--accent); color: #0f0e0d; font-weight: 500; }
+
+  .save-btn { display: block; width: calc(100% - 32px); margin: 16px 16px 0; padding: 16px; background: var(--accent); color: #0f0e0d; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; border: none; border-radius: 12px; cursor: pointer; text-align: center; transition: all 0.15s; }
+  .save-btn:active { transform: scale(0.98); }
+  .save-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .add-another-btn { display: block; width: calc(100% - 32px); margin: 10px 16px 0; padding: 14px; background: transparent; color: var(--accent); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; text-align: center; }
+
+  /* Saving overlay */
+  #saving-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(15,14,13,0.85);
+    z-index: 500;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+  #saving-overlay.show { display: flex; }
+  .saving-spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .saving-text { font-size: 14px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .saving-step { font-size: 12px; color: var(--accent); font-family: 'DM Mono', monospace; }
+
+  /* Log screen */
+  .log-header { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+  .log-count { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); }
+  .export-btn { padding: 7px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--accent); font-size: 12px; font-family: 'DM Mono', monospace; cursor: pointer; }
+  .log-empty { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 14px; line-height: 1.8; }
+  .log-item { margin: 0 16px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .log-item-header { padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+  .log-item-id { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent); min-width: 80px; }
+  .log-item-name { font-size: 14px; font-weight: 500; flex: 1; }
+  .log-item-status { font-size: 10px; font-family: 'DM Mono', monospace; padding: 3px 8px; border-radius: 10px; }
+  .status-saved { background: #1a3d2a; color: var(--success); }
+  .status-local { background: var(--surface2); color: var(--muted); }
+  .log-photos { display: flex; gap: 4px; padding: 0 14px 12px; }
+  .log-thumb { width: 52px; height: 52px; border-radius: 6px; object-fit: cover; background: var(--bg); border: 1px solid var(--border); }
+  .log-drive-link { padding: 0 14px 12px; }
+  .log-drive-link a { font-size: 11px; color: var(--accent); font-family: 'DM Mono', monospace; text-decoration: none; }
+  .log-notes { padding: 0 14px 12px; font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg); border-top: 1px solid var(--border); display: flex; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); z-index: 100; }
+  .nav-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; cursor: pointer; border: none; background: none; color: var(--muted); }
+  .nav-tab.active { color: var(--accent); }
+  .nav-tab .nav-icon { font-size: 20px; }
+  .nav-tab .nav-label { font-size: 10px; font-family: 'DM Mono', monospace; letter-spacing: 0.04em; }
+
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-80px); background: var(--success); color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 13px; font-weight: 500; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 999; white-space: nowrap; }
+  .toast.error { background: var(--danger); }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- Google Identity Services -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<header>
+  <span class="logo">Estate Intake</span>
+  <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)" id="item-counter">0 items</span>
+</header>
+
+<!-- Auth banner -->
+<div id="auth-banner">
+  <span class="auth-text">Sign in to save to <strong>Google Drive + Sheets</strong></span>
+  <button class="sign-in-btn" onclick="signIn()">Sign in with Google</button>
+</div>
+
+<!-- Saving overlay -->
+<div id="saving-overlay">
+  <div class="saving-spinner"></div>
+  <div class="saving-text">Saving item…</div>
+  <div class="saving-step" id="saving-step">Uploading photo 1 of 1</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══ SCREEN: CATEGORY ══ -->
+<div class="screen active" id="screen-category">
+  <div class="steps">
+    <div class="step-dot active"></div><div class="step-dot"></div><div class="step-dot"></div>
+    <span class="step-label">Step 1 of 3</span>
+  </div>
+  <div class="section-title">What are you<br><span>photographing?</span></div>
+  <div class="section-sub">Select a category — then choose the item type.</div>
+  <div class="cat-grid">
+    <button class="cat-btn" onclick="selectCategory('coins')"><div class="cat-accent" style="background:var(--coin)"></div><span class="cat-icon">🪙</span><span class="cat-name">Coins</span><span class="cat-sub">COIN-###</span></button>
+    <button class="cat-btn" onclick="selectCategory('stamps')"><div class="cat-accent" style="background:var(--stamp)"></div><span class="cat-icon">📮</span><span class="cat-name">Stamps</span><span class="cat-sub">STAMP-###</span></button>
+    <button class="cat-btn" onclick="selectCategory('china')"><div class="cat-accent" style="background:var(--china)"></div><span class="cat-icon">🍽️</span><span class="cat-name">China</span><span class="cat-sub">CHINA-###</span></button>
+    <button class="cat-btn" onclick="selectCategory('silver')"><div class="cat-accent" style="background:var(--silver)"></div><span class="cat-icon">🥄</span><span class="cat-name">Silver</span><span class="cat-sub">SILV-###</span></button>
+    <button class="cat-btn" onclick="selectCategory('jewelry')"><div class="cat-accent" style="background:var(--jewelry)"></div><span class="cat-icon">💍</span><span class="cat-name">Jewelry</span><span class="cat-sub">JEWL-###</span></button>
+    <button class="cat-btn" onclick="selectCategory('violins')"><div class="cat-accent" style="background:var(--violin)"></div><span class="cat-icon">🎻</span><span class="cat-name">Violins</span><span class="cat-sub">VLN-###</span></button>
+    <button class="cat-btn" onclick="selectCategory('cameras')"><div class="cat-accent" style="background:var(--camera)"></div><span class="cat-icon">📷</span><span class="cat-name">Cameras</span><span class="cat-sub">CAM-###</span></button>
+    <button class="cat-btn" onclick="selectCategory('antiques')"><div class="cat-accent" style="background:var(--antique)"></div><span class="cat-icon">🏺</span><span class="cat-name">Antiques</span><span class="cat-sub">ANTQ-###</span></button>
+  </div>
+</div>
+
+<!-- ══ SCREEN: ITEM TYPE ══ -->
+<div class="screen" id="screen-itemtype">
+  <button class="back-btn" onclick="goBack('category')">← Back</button>
+  <div class="steps">
+    <div class="step-dot done"></div><div class="step-dot active"></div><div class="step-dot"></div>
+    <span class="step-label">Step 2 of 3</span>
+  </div>
+  <div class="section-title" id="itemtype-title">Choose item type</div>
+  <div class="item-list" id="item-list"></div>
+  <div class="custom-input-row" style="margin-top:8px">
+    <input class="custom-input" id="custom-type" type="text" placeholder="Or type a custom description…"/>
+  </div>
+  <button class="save-btn" style="margin-top:12px" onclick="selectItemType(null)">Continue →</button>
+</div>
+
+<!-- ══ SCREEN: CAPTURE ══ -->
+<div class="screen" id="screen-capture">
+  <button class="back-btn" onclick="goBack('itemtype')">← Back</button>
+  <div class="steps">
+    <div class="step-dot done"></div><div class="step-dot done"></div><div class="step-dot active"></div>
+    <span class="step-label">Step 3 of 3</span>
+  </div>
+  <div class="section-title" id="capture-title">Photograph it</div>
+  <div class="section-sub">Tap any slot to shoot or pick from your library.</div>
+
+  <div class="capture-card">
+    <div class="capture-header">
+      <span class="capture-badge" id="capture-badge">—</span>
+      <span class="capture-item-name" id="capture-item-name">—</span>
+    </div>
+    <div class="photo-grid" id="photo-grid"></div>
+    <div class="condition-row">
+      <div class="notes-label">Condition</div>
+      <div class="condition-pills">
+        <span class="pill" onclick="selectCondition(this,'Poor')">Poor</span>
+        <span class="pill" onclick="selectCondition(this,'Fair')">Fair</span>
+        <span class="pill" onclick="selectCondition(this,'Good')">Good</span>
+        <span class="pill selected" onclick="selectCondition(this,'Very Good')">Very Good</span>
+        <span class="pill" onclick="selectCondition(this,'Excellent')">Excellent</span>
+      </div>
+    </div>
+    <div class="notes-area">
+      <div class="notes-label">Notes (voice-to-text or type)</div>
+      <textarea class="notes-input" id="notes-input" placeholder="Date, markings, condition details, where found…"></textarea>
+    </div>
+  </div>
+
+  <button class="save-btn" id="save-btn" onclick="saveItem(false)">Save Item</button>
+  <button class="add-another-btn" onclick="saveItem(true)">Save &amp; Add Another in Same Category</button>
+
+  <input type="file" accept="image/*" capture="environment" id="file-0" onchange="handlePhoto(0,this)">
+  <input type="file" accept="image/*" capture="environment" id="file-1" onchange="handlePhoto(1,this)">
+  <input type="file" accept="image/*" capture="environment" id="file-2" onchange="handlePhoto(2,this)">
+  <input type="file" accept="image/*" capture="environment" id="file-3" onchange="handlePhoto(3,this)">
+</div>
+
+<!-- ══ SCREEN: LOG ══ -->
+<div class="screen" id="screen-log">
+  <div class="log-header">
+    <span class="log-count" id="log-count">0 items</span>
+    <button class="export-btn" onclick="exportCSV()">Export CSV</button>
+  </div>
+  <div id="log-list"><div class="log-empty">No items yet.<br>Start photographing to build your inventory.</div></div>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-tab active" id="nav-intake" onclick="showNav('category',this)">
+    <span class="nav-icon">📦</span><span class="nav-label">Intake</span>
+  </button>
+  <button class="nav-tab" id="nav-log" onclick="showNav('log',this)">
+    <span class="nav-icon">📋</span><span class="nav-label">Log</span>
+  </button>
+</nav>
+
+<script>
+// ══════════════════════════════════════════════════
+// CONFIG — your credentials
+// ══════════════════════════════════════════════════
+const CLIENT_ID   = '858591222861-1h5jgeghup2ai2jvltapkoi79qg3pua0.apps.googleusercontent.com';
+const SCOPES      = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets';
+const ROOT_FOLDER = "Mom's Estate Tracking";
+const SHEET_NAME  = 'Estate Inventory';
+
+// ══════════════════════════════════════════════════
+// CATEGORY DATA
+// ══════════════════════════════════════════════════
+const CATEGORIES = {
+  coins:    { label:'Coins',    prefix:'COIN',  color:'var(--coin)',    emoji:'🪙',
+    types:[{name:'Wheat penny',hint:'1909–1958'},{name:'Liberty nickel',hint:'1883–1913'},{name:'Silver dime',hint:'Pre-1965'},{name:'Silver quarter',hint:'Pre-1965'},{name:'Silver half dollar',hint:'Pre-1971'},{name:'Silver dollar',hint:'Morgan/Peace'},{name:'Coin roll / lot',hint:'Unsorted'},{name:'Other coin',hint:'Describe below'}]},
+  stamps:   { label:'Stamps',   prefix:'STAMP', color:'var(--stamp)',   emoji:'📮',
+    types:[{name:'US stamp',hint:'Any era'},{name:'WWII German stamp',hint:'1933–1945'},{name:'Other German stamp',hint:''},{name:'Foreign stamp',hint:'Non-US/German'},{name:'Album page',hint:'Multiple stamps'},{name:'Full album',hint:'Photograph cover + sample pages'}]},
+  china:    { label:'China',    prefix:'CHINA', color:'var(--china)',   emoji:'🍽️',
+    types:[{name:'Dinner plate'},{name:'Salad / bread plate'},{name:'Cup & saucer'},{name:'Serving bowl'},{name:'Serving platter'},{name:'Gravy boat'},{name:'Teapot'},{name:'Full set photo',hint:'Spread out on table'},{name:'Maker mark',hint:'Back of piece'}]},
+  silver:   { label:'Silver',   prefix:'SILV',  color:'var(--silver)',  emoji:'🥄',
+    types:[{name:'Dinner fork'},{name:'Salad fork'},{name:'Knife'},{name:'Soup spoon'},{name:'Teaspoon'},{name:'Serving spoon'},{name:'Full flatware set',hint:'Spread out'},{name:'Silver tray'},{name:'Candlesticks'},{name:'Maker mark',hint:'Stamp on back/bottom'}]},
+  jewelry:  { label:'Jewelry',  prefix:'JEWL',  color:'var(--jewelry)', emoji:'💍',
+    types:[{name:'Ring'},{name:'Necklace'},{name:'Bracelet'},{name:'Earrings',hint:'Pair'},{name:'Brooch / pin'},{name:'Watch'},{name:'Loose stone'},{name:'Jewelry box full',hint:'Photograph open'}]},
+  violins:  { label:'Violins',  prefix:'VLN',   color:'var(--violin)',  emoji:'🎻',
+    types:[{name:'Violin body',hint:'Front and back'},{name:'Interior label',hint:'Through f-hole with flash'},{name:'Scroll & pegbox'},{name:'Bow',hint:'Full length + frog + tip'},{name:'Case',hint:'Open, contents visible'}]},
+  cameras:  { label:'Cameras',  prefix:'CAM',   color:'var(--camera)',  emoji:'📷',
+    types:[{name:'Camera body — front',hint:'Brand/model visible'},{name:'Camera body — top plate',hint:'Shutter dial, hot shoe'},{name:'Lens — front element',hint:'Look for haze/fungus'},{name:'Lens — rear element'},{name:'Serial number',hint:'Body bottom or lens barrel'},{name:'Film compartment open',hint:'Shutter blades visible'},{name:'Original box & papers'},{name:'Accessories',hint:'Case, strap, caps, flash'}]},
+  antiques: { label:'Antiques', prefix:'ANTQ',  color:'var(--antique)', emoji:'🏺',
+    types:[{name:'Furniture piece'},{name:'Decorative object',hint:'Vase, figurine, etc.'},{name:'Artwork / print'},{name:'Clock / timepiece'},{name:'Textile / textile art'},{name:'Maker mark / signature'},{name:'Other antique',hint:'Describe below'}]},
+};
+
+const SLOT_LABELS = {
+  coins:   ['Front','Back','Close-up','Detail'],
+  stamps:  ['Front','Back/cancel','Full page','Detail'],
+  china:   ['Front','Back/mark','Detail','Set view'],
+  silver:  ['Front','Back/mark','Hallmark','Set view'],
+  jewelry: ['Front','Side','Clasp/mark','Detail'],
+  violins: ['Front body','Back body','Interior label','Scroll/bow'],
+  cameras: ['Front','Top plate','Lens front','Serial #'],
+  antiques:['Front','Back/base','Mark/sign','Detail'],
+};
+
+// ══════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════
+let state = {
+  accessToken: null,
+  userEmail: null,
+  category: null,
+  itemType: null,
+  condition: 'Very Good',
+  photos: [null,null,null,null],       // base64 data URLs
+  photoBlobs: [null,null,null,null],   // File objects for upload
+  items: JSON.parse(localStorage.getItem('estate_items')||'[]'),
+  rootFolderId: localStorage.getItem('estate_root_folder')||null,
+  sheetId: localStorage.getItem('estate_sheet_id')||null,
+};
+
+function saveLocal() {
+  localStorage.setItem('estate_items', JSON.stringify(state.items));
+  document.getElementById('item-counter').textContent = state.items.length + ' item' + (state.items.length!==1?'s':'');
+}
+
+// ══════════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════════
+function signIn() {
+  const client = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    scope: SCOPES,
+    callback: async (resp) => {
+      if (resp.error) { showToast('Sign-in failed: ' + resp.error, true); return; }
+      state.accessToken = resp.access_token;
+      // Get user info
+      try {
+        const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: 'Bearer ' + state.accessToken }
+        });
+        const info = await r.json();
+        state.userEmail = info.email;
+      } catch(e) { state.userEmail = 'signed in'; }
+      updateAuthUI();
+      showToast('Signed in ✓');
+    },
+  });
+  client.requestAccessToken();
+}
+
+function signOut() {
+  if (state.accessToken) google.accounts.oauth2.revoke(state.accessToken);
+  state.accessToken = null;
+  state.userEmail = null;
+  updateAuthUI();
+}
+
+function updateAuthUI() {
+  const banner = document.getElementById('auth-banner');
+  if (state.accessToken) {
+    banner.innerHTML = `<div class="signed-in-row"><div class="user-dot"></div><span class="user-email">${state.userEmail}</span><button class="sign-out-btn" onclick="signOut()">Sign out</button></div>`;
+  } else {
+    banner.innerHTML = `<span class="auth-text">Sign in to save to <strong>Google Drive + Sheets</strong></span><button class="sign-in-btn" onclick="signIn()">Sign in with Google</button>`;
+  }
+}
+
+// ══════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function showNav(id, tab) {
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  tab.classList.add('active');
+  if (id==='log') { showScreen('log'); refreshLog(); return; }
+  showScreen('category');
+}
+function goBack(to) { showScreen(to); }
+
+// ══════════════════════════════════════════════════
+// STEP 1: CATEGORY
+// ══════════════════════════════════════════════════
+function selectCategory(cat) {
+  state.category = cat;
+  const cfg = CATEGORIES[cat];
+  document.getElementById('itemtype-title').innerHTML =
+    `<span style="color:${cfg.color}">${cfg.emoji} ${cfg.label}</span> — what type?`;
+  const list = document.getElementById('item-list');
+  list.innerHTML = cfg.types.map(t=>`
+    <div class="item-row" onclick="selectItemType('${t.name.replace(/'/g,"\\'")}')">
+      <span class="item-icon">${cfg.emoji}</span>
+      <span class="item-text">
+        <span class="item-name">${t.name}</span>
+        ${t.hint?`<span class="item-hint">${t.hint}</span>`:''}
+      </span>
+      <span class="item-arrow">›</span>
+    </div>`).join('');
+  document.getElementById('custom-type').value='';
+  showScreen('itemtype');
+}
+
+// ══════════════════════════════════════════════════
+// STEP 2: ITEM TYPE
+// ══════════════════════════════════════════════════
+function selectItemType(type) {
+  const custom = document.getElementById('custom-type').value.trim();
+  state.itemType = type || custom;
+  if (!state.itemType) { alert('Please select or enter an item type.'); return; }
+  state.photos = [null,null,null,null];
+  state.photoBlobs = [null,null,null,null];
+  state.condition = 'Very Good';
+
+  const cfg = CATEGORIES[state.category];
+  const nextNum = String(state.items.filter(i=>i.category===state.category).length+1).padStart(3,'0');
+  const itemId = `${cfg.prefix}-${nextNum}`;
+
+  const badge = document.getElementById('capture-badge');
+  badge.textContent = itemId;
+  badge.style.background = cfg.color+'22';
+  badge.style.color = cfg.color;
+  badge.style.border = `1px solid ${cfg.color}44`;
+  document.getElementById('capture-item-name').textContent = state.itemType;
+  document.getElementById('notes-input').value='';
+  document.querySelectorAll('.pill').forEach(p=>{p.classList.remove('selected'); if(p.textContent==='Very Good')p.classList.add('selected');});
+
+  buildPhotoGrid();
+  showScreen('capture');
+}
+
+// ══════════════════════════════════════════════════
+// PHOTOS
+// ══════════════════════════════════════════════════
+function buildPhotoGrid() {
+  const labels = SLOT_LABELS[state.category]||['Photo 1','Photo 2','Photo 3','Photo 4'];
+  document.getElementById('photo-grid').innerHTML = labels.map((lbl,i)=>`
+    <div class="photo-slot" id="slot-${i}" onclick="document.getElementById('file-${i}').click()">
+      <div class="slot-placeholder">
+        <span class="slot-icon">📸</span>
+        <span class="slot-label">${lbl}</span>
+      </div>
+    </div>`).join('');
+}
+
+function handlePhoto(idx, input) {
+  if (!input.files[0]) return;
+  state.photoBlobs[idx] = input.files[0];
+  const reader = new FileReader();
+  reader.onload = e => {
+    state.photos[idx] = e.target.result;
+    const slot = document.getElementById('slot-'+idx);
+    slot.classList.add('has-photo');
+    slot.innerHTML = `<img class="slot-img" src="${e.target.result}">`;
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function selectCondition(el, val) {
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('selected'));
+  el.classList.add('selected');
+  state.condition = val;
+}
+
+// ══════════════════════════════════════════════════
+// SAVE ITEM
+// ══════════════════════════════════════════════════
+async function saveItem(andAnother) {
+  const cfg = CATEGORIES[state.category];
+  const nextNum = String(state.items.filter(i=>i.category===state.category).length+1).padStart(3,'0');
+  const itemId = `${cfg.prefix}-${nextNum}`;
+  const notes = document.getElementById('notes-input').value.trim();
+  const timestamp = new Date().toISOString();
+
+  // Build local record immediately
+  const record = {
+    id: itemId,
+    category: state.category,
+    categoryLabel: cfg.label,
+    itemType: state.itemType,
+    condition: state.condition,
+    notes,
+    photos: state.photos.filter(Boolean),
+    driveLinks: [],
+    sheetRowAdded: false,
+    timestamp,
+    status: 'Photographed',
+  };
+
+  if (!state.accessToken) {
+    // Save locally only
+    state.items.push(record);
+    saveLocal();
+    showToast(`${itemId} saved locally (sign in to sync)`);
+    if (andAnother) selectCategory(state.category);
+    else showScreen('category');
+    return;
+  }
+
+  // Show saving overlay
+  const overlay = document.getElementById('saving-overlay');
+  const stepEl = document.getElementById('saving-step');
+  overlay.classList.add('show');
+
+  try {
+    // 1. Ensure root Drive folder exists
+    stepEl.textContent = 'Setting up Drive folders…';
+    if (!state.rootFolderId) {
+      state.rootFolderId = await ensureFolder(ROOT_FOLDER, null);
+      localStorage.setItem('estate_root_folder', state.rootFolderId);
+    }
+    // 2. Ensure category subfolder
+    const catFolderId = await ensureFolder(cfg.label, state.rootFolderId);
+
+    // 3. Upload photos
+    const driveLinks = [];
+    const blobs = state.photoBlobs.filter(Boolean);
+    for (let i=0; i<blobs.length; i++) {
+      stepEl.textContent = `Uploading photo ${i+1} of ${blobs.length}…`;
+      const slotLabels = SLOT_LABELS[state.category]||['Photo 1','Photo 2','Photo 3','Photo 4'];
+      const label = slotLabels[i]||('photo-'+(i+1));
+      const filename = `${itemId}-${label.replace(/[^a-z0-9]/gi,'-').toLowerCase()}.jpg`;
+      const link = await uploadFileToDrive(blobs[i], filename, catFolderId);
+      driveLinks.push(link);
+    }
+    record.driveLinks = driveLinks;
+
+    // 4. Ensure Sheet exists
+    stepEl.textContent = 'Updating spreadsheet…';
+    if (!state.sheetId) {
+      state.sheetId = await createSheet();
+      localStorage.setItem('estate_sheet_id', state.sheetId);
+    }
+
+    // 5. Append row to Sheet
+    await appendSheetRow(record);
+    record.sheetRowAdded = true;
+    record.status = 'Logged';
+
+  } catch(err) {
+    console.error(err);
+    showToast('Upload error — saved locally', true);
+  }
+
+  overlay.classList.remove('show');
+  state.items.push(record);
+  saveLocal();
+
+  if (record.sheetRowAdded) showToast(`${itemId} saved to Drive + Sheet ✓`);
+  if (andAnother) selectCategory(state.category);
+  else showScreen('category');
+}
+
+// ══════════════════════════════════════════════════
+// GOOGLE DRIVE HELPERS
+// ══════════════════════════════════════════════════
+async function gFetch(url, opts={}) {
+  opts.headers = Object.assign({ Authorization: 'Bearer '+state.accessToken }, opts.headers||{});
+  const r = await fetch(url, opts);
+  if (!r.ok) { const t=await r.text(); throw new Error(r.status+': '+t); }
+  return r.json();
+}
+
+async function ensureFolder(name, parentId) {
+  // Check if folder already exists
+  let q = `mimeType='application/vnd.google-apps.folder' and name='${name}' and trashed=false`;
+  if (parentId) q += ` and '${parentId}' in parents`;
+  const res = await gFetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)`);
+  if (res.files && res.files.length>0) return res.files[0].id;
+  // Create it
+  const meta = { name, mimeType:'application/vnd.google-apps.folder' };
+  if (parentId) meta.parents = [parentId];
+  const created = await gFetch('https://www.googleapis.com/drive/v3/files?fields=id', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(meta),
+  });
+  return created.id;
+}
+
+async function uploadFileToDrive(file, filename, folderId) {
+  const meta = { name: filename, parents: [folderId] };
+  const form = new FormData();
+  form.append('metadata', new Blob([JSON.stringify(meta)],{type:'application/json'}));
+  form.append('file', file);
+  const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink', {
+    method:'POST',
+    headers:{ Authorization:'Bearer '+state.accessToken },
+    body: form,
+  });
+  if (!r.ok) throw new Error('Drive upload failed: '+r.status);
+  const data = await r.json();
+  // Make file readable by anyone with link
+  await gFetch(`https://www.googleapis.com/drive/v3/files/${data.id}/permissions`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({role:'reader', type:'anyone'}),
+  });
+  return data.webViewLink;
+}
+
+// ══════════════════════════════════════════════════
+// GOOGLE SHEETS HELPERS
+// ══════════════════════════════════════════════════
+const SHEET_HEADERS = [
+  'Item ID','Category','Item Type','Condition','Notes',
+  'Photo 1 Link','Photo 2 Link','Photo 3 Link','Photo 4 Link',
+  'Photo Count','Timestamp','Status',
+  'Est. Value Low','Est. Value High','Broker Name',
+  'Date Sent to Broker','Commission %','Sale Price','Sale Date','Net Proceeds'
+];
+
+async function createSheet() {
+  const body = {
+    properties: { title: SHEET_NAME },
+    sheets: [{ properties: { title:'Inventory' }, data:[{ rowData:[{ values: SHEET_HEADERS.map(h=>({userEnteredValue:{stringValue:h}})) }] }] }]
+  };
+  const res = await gFetch('https://sheets.googleapis.com/v4/spreadsheets', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(body),
+  });
+  // Bold the header row
+  await gFetch(`https://sheets.googleapis.com/v4/spreadsheets/${res.spreadsheetId}:batchUpdate`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ requests:[{ repeatCell:{
+      range:{ sheetId:0, startRowIndex:0, endRowIndex:1 },
+      cell:{ userEnteredFormat:{ textFormat:{bold:true}, backgroundColor:{red:0.12,green:0.11,blue:0.10} } },
+      fields:'userEnteredFormat(textFormat,backgroundColor)'
+    }}]}),
+  });
+  return res.spreadsheetId;
+}
+
+async function appendSheetRow(record) {
+  const links = record.driveLinks||[];
+  const row = [
+    record.id,
+    record.categoryLabel,
+    record.itemType,
+    record.condition,
+    record.notes||'',
+    links[0]||'', links[1]||'', links[2]||'', links[3]||'',
+    links.length,
+    record.timestamp,
+    record.status,
+    '','','','','','','',''
+  ];
+  await gFetch(`https://sheets.googleapis.com/v4/spreadsheets/${state.sheetId}/values/Inventory!A1:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ values:[row] }),
+  });
+}
+
+// ══════════════════════════════════════════════════
+// LOG + EXPORT
+// ══════════════════════════════════════════════════
+function refreshLog() {
+  const list = document.getElementById('log-list');
+  document.getElementById('log-count').textContent = state.items.length+' item'+(state.items.length!==1?'s':'');
+  if (!state.items.length) {
+    list.innerHTML='<div class="log-empty">No items yet.<br>Start photographing to build your inventory.</div>';
+    return;
+  }
+  list.innerHTML = [...state.items].reverse().map(item=>`
+    <div class="log-item">
+      <div class="log-item-header">
+        <span class="log-item-id">${item.id}</span>
+        <span class="log-item-name">${item.itemType}</span>
+        <span class="log-item-status ${item.sheetRowAdded?'status-saved':'status-local'}">${item.sheetRowAdded?'synced':'local'}</span>
+      </div>
+      ${item.photos&&item.photos.length?`<div class="log-photos">${item.photos.map(p=>`<img class="log-thumb" src="${p}">`).join('')}</div>`:''}
+      ${item.driveLinks&&item.driveLinks.length?`<div class="log-drive-link"><a href="${item.driveLinks[0]}" target="_blank">📁 View in Drive</a></div>`:''}
+      ${item.notes?`<div class="log-notes">${item.notes}</div>`:''}
+    </div>`).join('');
+}
+
+function exportCSV() {
+  if (!state.items.length) { alert('No items to export.'); return; }
+  const headers = ['Item ID','Category','Item Type','Condition','Notes','Photo Count','Drive Link','Timestamp','Status'];
+  const rows = state.items.map(i=>[
+    i.id, i.categoryLabel, i.itemType, i.condition,
+    (i.notes||'').replace(/,/g,';').replace(/\n/g,' '),
+    (i.photos||[]).filter(Boolean).length,
+    (i.driveLinks&&i.driveLinks[0])||'',
+    i.timestamp, i.status
+  ]);
+  const csv=[headers,...rows].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=`estate-intake-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+function showToast(msg, isError=false) {
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast'+(isError?' error':'')+' show';
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// Init
+saveLocal();
+updateAuthUI();
+</script>
+</body>
+</html>
